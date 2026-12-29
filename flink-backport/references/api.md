@@ -1,6 +1,6 @@
 # Backport tracker API
 
-Use `scripts/tracker.sh` in this skill's directory. It sends the bearer token from `config.env` and exits non-zero on any HTTP error.
+Use `scripts/tracker.sh` in this skill's directory. It sends the bearer token from `config.env`, retries timeouts and HTTP 408, 429, 500, 502, 503, and 504 five times within about 30 seconds, and exits non-zero on any HTTP error that remains.
 
 ## Read
 
