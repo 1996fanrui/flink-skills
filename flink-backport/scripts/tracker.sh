@@ -19,10 +19,18 @@ usage() {
 . "$HOME/flink-backport-workspaces/config.env"
 : "${FLINK_BACKPORT_API_TOKEN:?missing in config.env}"
 
+body=$(mktemp)
+trap 'rm -f "$body"' EXIT
+
 call() {
-  # The config file keeps the token out of the process list.
-  curl --silent --show-error --fail-with-body \
-    --config <(printf 'header = "Authorization: Bearer %s"\n' "$FLINK_BACKPORT_API_TOKEN") "$@"
+  local status=0
+  # The config file keeps the token out of the process list. --retry covers transient failures
+  # (timeouts, 408, 429, 500, 502, 503, 504); both calls are safe to repeat. Writing to a regular
+  # file lets curl discard a failed attempt's body before it retries, which stdout cannot.
+  curl --silent --show-error --fail-with-body --retry 5 --output "$body" \
+    --config <(printf 'header = "Authorization: Bearer %s"\n' "$FLINK_BACKPORT_API_TOKEN") "$@" || status=$?
+  cat "$body"
+  return "$status"
 }
 
 command=${1:-}
